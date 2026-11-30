@@ -130,13 +130,6 @@ const MusicianRepertoire = ({
   // Only use genreMap for filter dropdowns
   const genreCategories = Object.keys(genreMap).filter((cat) => cat !== "Other");
 
-  const musicianName = useMemo(() => {
-    const fullName = `${actData?.firstName || ""} ${actData?.lastName || ""}`
-      .replace(/\s+/g, " ")
-      .trim();
-
-    return fullName || actData?.tscName || "Musician";
-  }, [actData]);
 
   const filteredSongs = useMemo(() => {
     let result = [...songsSource];
@@ -225,7 +218,7 @@ const MusicianRepertoire = ({
         </div>
 
         <p className="text-gray-600 text-[17px] mt-2 mb-4 p-2">
-          Use the filters below to explore {musicianName}
+          Use the filters below to explore {displayShortName(actData)}
           &apos;s repertoire of {songsSource.length} songs.
         </p>
 
