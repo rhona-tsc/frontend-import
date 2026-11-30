@@ -16,6 +16,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { ShopContext } from "../context/ShopContext";
 import { assets } from "../assets/assets";
 import calculateActPricing from "./utils/pricing";
+import { unresolvedCountyQuote } from "../utils/quoteCounty.js";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import CustomToast from "../components/CustomToast";
@@ -163,6 +164,7 @@ const Act = () => {
     removeFromCart,
     handleDateOrAddressChange,
     selectedCounty,
+    setSelectedCounty,
   } = useContext(ShopContext);
 
   // ✅ Effective act id used everywhere else
@@ -199,7 +201,14 @@ const Act = () => {
     const lineupId = String(query.get("lineup") || "").trim();
 
     if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) setSelectedDate(date);
-    if (address) setSelectedAddress(address);
+    if (address) {
+      setSelectedAddress(address);
+      setSelectedCounty("");
+      sessionStorage.setItem("selectedAddress", address);
+      sessionStorage.setItem("selectedCounty", "");
+      sessionStorage.removeItem("selectedPostcode");
+      sessionStorage.removeItem("selectedPlace");
+    }
 
     if (lineupId) {
       const matchedLineup = actData.lineups.find(
@@ -216,6 +225,7 @@ const Act = () => {
     actData?.lineups,
     location.search,
     setSelectedAddress,
+    setSelectedCounty,
     setSelectedDate,
   ]);
   // UI shimmer while price computes
@@ -440,44 +450,8 @@ const Act = () => {
     return `${keys.length}:${latest}`;
   };
 
-  async function handleLineupChange(lineup) {
+  function handleLineupChange(lineup) {
     setSelectedLineup(lineup);
-    const lineupId = lineup?._id || lineup?.lineupId;
-    const key = `${actData?._id}|${lineupId}|${selectedDate}|${selectedAddress}|${selectedCounty || ""}`;
-    priceReqKey.current = key;
-
-    // turn on shimmer
-    setIsPriceLoading(true);
-
-    const hasCountyTable =
-      actData?.useCountyTravelFee &&
-      actData?.countyFees &&
-      Object.keys(actData.countyFees).length > 0;
-
-    try {
-      const result = await calculateActPricing(
-        actData,
-        (actData?.supplierPricing || hasCountyTable) ? selectedCounty : null,
-        selectedAddress,
-        selectedDate,
-        lineup,
-      );
-
-      if (priceReqKey.current !== key) return; // stale result
-
-      if (result) {
-        setPrice({
-          ...result,
-          travelCalculated:
-            !!result?.travelFeeTotal && result.travelFeeTotal > 0,
-        });
-        setFinalTravelPrice(result);
-      }
-    } catch (e) {
-      console.error("❌ handleLineupChange pricing failed", e);
-    } finally {
-      if (priceReqKey.current === key) setIsPriceLoading(false);
-    }
   }
 
   useEffect(() => {
@@ -931,11 +905,14 @@ const Act = () => {
 
   const [shouldFetchPrice, setShouldFetchPrice] = useState(true);
 
-  const priceReqKey = React.useRef("");
+  const priceRequestId = React.useRef(0);
 
   useEffect(() => {
     if (!actData) return;
 
+    const requestId = ++priceRequestId.current;
+    let cancelled = false;
+    const isCurrent = () => !cancelled && priceRequestId.current === requestId;
     console.group("💰 ACT PRICE CALCULATION");
     console.log("Act:", {
       actId: actData?._id,
@@ -1062,7 +1039,7 @@ const Act = () => {
     setTravelUnavailableMessage("");
     setIsTravelAvailableForSelection(true);
 
-    const lineup = actData.lineups[0];
+    const lineup = actData.lineups.find(item => item === selectedLineup) || actData.lineups[0];
 
     console.log("Selected lineup for initial price calculation:", {
       lineupId: lineup?._id || lineup?.lineupId,
@@ -1122,6 +1099,12 @@ const Act = () => {
           lineup,
         );
 
+        if (!isCurrent()) return;
+        if (pricingResults?.county && pricingResults.county !== selectedCounty) {
+          setSelectedCounty(pricingResults.county);
+          sessionStorage.setItem("selectedCounty", pricingResults.county);
+        }
+
         console.log("✅ calculateActPricing Result:", pricingResults);
         console.log("Travel Result Details:", {
           total: pricingResults?.total,
@@ -1149,7 +1132,7 @@ const Act = () => {
         });
 
         const final =
-          pricingResults && pricingResults.total != null
+          pricingResults && (pricingResults.total != null || pricingResults.marginApplied === true)
             ? pricingResults
             : {
                 total: Number(String(base).replace(/[^0-9.+-]/g, "")),
@@ -1158,7 +1141,7 @@ const Act = () => {
 
         console.log("Final Price Object:", final);
 
-        priceCache.set(key, final);
+        if (final.total != null) priceCache.set(key, final);
         console.log("Stored price in cache:", {
           key,
           final,
@@ -1167,6 +1150,7 @@ const Act = () => {
         setFinalTravelPrice(final);
 
         const statePrice = {
+          ...final,
           total: final.total,
           directBookingSaving: final.directBookingSaving,
           travelCalculated: !!final.travelCalculated,
@@ -1180,6 +1164,7 @@ const Act = () => {
 
         setPrice(statePrice);
       } catch (err) {
+        if (!isCurrent()) return;
         console.error("❌ Failed to calculate price:", {
           err,
           actId: actData?._id,
@@ -1191,6 +1176,13 @@ const Act = () => {
           lineupId: lineup?._id || lineup?.lineupId,
           lineup,
         });
+
+        if (actData?.supplierPricing?.lineups?.[String(lineup?.lineupId || lineup?._id || "")]) {
+          const unresolved = unresolvedCountyQuote();
+          setPrice(unresolved);
+          setFinalTravelPrice(unresolved);
+          return;
+        }
 
         const base =
           actData?.formattedPrice?.total ??
@@ -1214,14 +1206,17 @@ const Act = () => {
           setFinalTravelPrice(fallback);
         }
       } finally {
-        setIsPriceLoading(false);
+        if (isCurrent()) setIsPriceLoading(false);
         console.log("Price loading finished.");
         console.groupEnd();
       }
     })();
+    return () => { cancelled = true; };
   }, [
     actData?._id,
     actData?.lineups?.length,
+    selectedLineup?.lineupId,
+    selectedLineup?._id,
     actData?.useCountyTravelFee,
     actData?.countyFees && Object.keys(actData.countyFees).length,
     selectedCounty,
@@ -1360,7 +1355,10 @@ const Act = () => {
 
   // Check if the act is already in the cart
   const hasPricingDetails = Boolean(String(selectedDate || '').trim() && String(selectedAddress || '').trim());
-  const actPriceLabel = getActPriceLabel({ act: actData, hasDetails: hasPricingDetails, price, formattedPrice, finalTravelPrice });
+  const needsPricingLocation = !hasPricingDetails || price?.decision === 'master-location-required';
+  const actPriceLabel = hasPricingDetails && isPriceLoading
+    ? 'Calculating price…'
+    : getActPriceLabel({ act: actData, hasDetails: hasPricingDetails, price, formattedPrice, finalTravelPrice });
 
   const isInCart =
     actData &&
@@ -1950,7 +1948,7 @@ const Act = () => {
                 )}
               </p>
               {hasPricingDetails && !travelUnavailableMessage && price?.total > 0 && price?.directBookingSaving > 0 && <p className="px-3 pb-3 text-sm text-gray-700">Includes your £{price.directBookingSaving} direct booking saving.</p>}
-              {!hasPricingDetails && <button type="button" onClick={() => setShowSearch(true)} className="mx-3 mb-3 rounded-full border border-black px-5 py-3 text-sm font-medium underline underline-offset-4 hover:bg-gray-50">Add your location and date for an accurate price</button>}
+              {needsPricingLocation && <button type="button" onClick={() => setShowSearch(true)} className="mx-3 mb-3 rounded-full border border-black px-5 py-3 text-sm font-medium underline underline-offset-4 hover:bg-gray-50">Add your location and date for an accurate price</button>}
               <div className="flex flex-col gap-4 my-2">
                 <p className="text-lg text-gray-600 m-3">
                   {generateDescription(safeSelectedLineup) || "Add a Linuep"}
@@ -2039,7 +2037,7 @@ const Act = () => {
                       requests — a truly personalised music experience
                     </li>
                   )}
-                  {isTravelAvailableForSelection && finalTravelPrice && selectedAddress?.trim() && (
+                  {isTravelAvailableForSelection && finalTravelPrice?.travelCalculated && selectedAddress?.trim() && (
   <li>& travel to {selectedAddress}</li>
 )}
                 </ul>
@@ -2094,7 +2092,7 @@ const Act = () => {
               {hasPricingDetails && travelUnavailableMessage ? <span className="text-base font-medium text-red-600">{travelUnavailableMessage}</span> : actPriceLabel || 'Price on enquiry'}
             </p>
             {hasPricingDetails && !travelUnavailableMessage && price?.total > 0 && price?.directBookingSaving > 0 && <p className="px-3 pb-3 text-sm text-gray-700">Includes your £{price.directBookingSaving} direct booking saving.</p>}
-            {!hasPricingDetails && <button type="button" onClick={() => setShowSearch(true)} className="mx-3 mb-3 rounded-full border border-black px-5 py-3 text-sm font-medium underline underline-offset-4 hover:bg-gray-50">Add your location and date for an accurate price</button>}
+            {needsPricingLocation && <button type="button" onClick={() => setShowSearch(true)} className="mx-3 mb-3 rounded-full border border-black px-5 py-3 text-sm font-medium underline underline-offset-4 hover:bg-gray-50">Add your location and date for an accurate price</button>}
 
             {/* ✅ Lineup Selection (Now Updates Price Instantly) */}
             <div className="flex flex-col gap-4 my-2">
@@ -2174,7 +2172,7 @@ const Act = () => {
                     requests — a truly personalised music experience
                   </li>
                 )}
-                {isTravelAvailableForSelection && finalTravelPrice && selectedAddress?.trim() && (
+                {isTravelAvailableForSelection && finalTravelPrice?.travelCalculated && selectedAddress?.trim() && (
   <li>& travel to {selectedAddress}</li>
 )}
               </ul>

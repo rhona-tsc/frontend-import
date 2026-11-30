@@ -22,6 +22,8 @@ export const getActStartingPrice = act => {
 
 export const getActPriceLabel = ({ act, hasDetails, price, formattedPrice, finalTravelPrice }) => {
   const startingPrice = getActStartingPrice(act);
+  if (hasDetails && price?.decision === 'master-location-required') return 'Confirm your venue for a price';
+  if (hasDetails && price?.decision === 'master-rate-unavailable') return 'Price on enquiry';
   if (!hasDetails) return startingPrice ? `from £${startingPrice.toLocaleString('en-GB')}` : null;
   const total = [price?.total, finalTravelPrice?.total, formattedPrice, act?.formattedPrice?.total]
     .map(positivePrice).find(value => value != null);

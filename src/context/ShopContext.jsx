@@ -3375,6 +3375,7 @@ if (timesShortlistedFromServer != null) {
     showSearch,
     setShowSearch,
     selectedCounty,
+    setSelectedCounty,
     backendUrl,
     getActById,
     searchActCards,

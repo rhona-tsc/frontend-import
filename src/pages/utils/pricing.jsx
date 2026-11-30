@@ -1,4 +1,4 @@
-import { supplierQuote } from '../../utils/supplierPricing.js';
+import { venueSupplierQuote } from '../../utils/quoteCounty.js';
 // frontend/src/pages/utils/pricing.jsx
 import outcodeToCounty from "./outcodeToCounty";
 import getTravelV2 from "./travelV2";
@@ -224,7 +224,7 @@ const calculateActPricing = async (
   const cleanedSelectedCounty = sanitizeCountyInput(selectedCounty);
   const derivedCounty = cleanedSelectedCounty || guessedFromOutcode || "";
 
-  const masterQuote = supplierQuote(act, smallestLineup, derivedCounty);
+  const masterQuote = await venueSupplierQuote(act, smallestLineup, { address: selectedAddress, county: selectedCounty });
   if (masterQuote !== undefined) { console.groupEnd(); return masterQuote; }
 
   console.log("📍 County inputs/derivation:", {
