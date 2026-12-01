@@ -36,6 +36,7 @@ const BlogPost = lazy(() => import("./pages/BlogPost"));
 const LocationWeddingBands = lazy(() => import("./pages/LocationWeddingBands"));
 const GenreWeddingBands = lazy(() => import("./pages/GenreWeddingBands"));
 const VenueGuide = lazy(() => import("./pages/VenueGuide"));
+const VenueEmailPreferences = lazy(() => import("./pages/VenueEmailPreferences"));
 const VenueClaim = lazy(() => import("./pages/VenueClaim"));
 
 const VenueGuideLoading = () => (
@@ -217,6 +218,7 @@ const PageLoading = ({ initialContent, initialPath }) => {
               <Route path="/terms" element={<Terms />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/venues" element={<VenueGuide />} />
+              <Route path="/venues/email-preferences" element={<VenueEmailPreferences />} />
               <Route path="/venues/claim/:token" element={<VenueClaim />} />
  <Route path="/blog" element={<Blog />} />
   <Route path="/blog/:slug" element={<BlogPost />} />

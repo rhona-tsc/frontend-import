@@ -85,3 +85,10 @@
   [headers.values]
     Cache-Control = "no-store"
     Netlify-CDN-Cache-Control = "no-store"
+
+# Private email preference links are never public search destinations.
+[[headers]]
+  for = "/venues/email-preferences*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "no-referrer"

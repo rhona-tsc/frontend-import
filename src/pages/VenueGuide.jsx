@@ -188,6 +188,7 @@ const VenueGuide = () => {
                     {venue.publicPhone && <a href={`tel:${venue.publicPhone}`} className="inline-flex rounded-full border border-black px-4 py-2 text-sm font-medium transition hover:bg-black hover:text-white">Call venue</a>}
                   </div>
 
+                  {(venue.socialFacebook || venue.socialInstagram || venue.socialTikTok || venue.socialYouTube || venue.socialOther) && <nav aria-label={`${venue.name} social media`} className="mb-6 flex flex-wrap gap-3">{[['Facebook', venue.socialFacebook], ['Instagram', venue.socialInstagram], ['TikTok', venue.socialTikTok], ['YouTube', venue.socialYouTube], ...(venue.socialOther || '').split('\n').filter(Boolean).map((url, i) => [`Other social ${i + 1}`, url])].filter(([, url]) => /^https?:\/\//i.test(url || '')).map(([label, url]) => <LinkButton key={label} href={url}>{label}</LinkButton>)}</nav>}
                   {venue.publicDescription && <p className="mb-6 max-w-4xl whitespace-pre-line text-lg leading-8 text-gray-700">{venue.publicDescription}</p>}
 
                   <div className="grid gap-4 md:grid-cols-2">
@@ -226,6 +227,7 @@ const VenueGuide = () => {
                   )}
                   {countyLink(venue.county) && <Link className="mt-5 inline-block underline underline-offset-4" to={countyLink(venue.county).href}>Explore wedding bands in {countyLink(venue.county).name}</Link>}
                   {!!venue.examples?.length && <div className="mt-7 grid gap-5">{venue.examples.map(example => <VenueEveningExample key={example.id} example={example} />)}</div>}
+                  {!!venue.filmingHistory?.length && <div className="mt-7"><p className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-500">Filmed here</p><p className="mt-3 text-gray-700">The Supreme Collective band video filming: {venue.filmingHistory.map(item => item.eventDate ? new Date(item.eventDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : item.year).join(' · ')}.</p></div>}
                   <p className="mt-7 text-sm text-gray-500">{venue.venueVerified ? `Verified by the venue${venue.claimedAt ? ` on ${new Date(venue.claimedAt).toLocaleDateString("en-GB")}` : ""}.` : isVerified ? `Last verified ${new Date(venue.lastVerifiedAt).toLocaleDateString("en-GB")}.` : "This information has not yet been recently verified. Please confirm important restrictions directly with the venue."}</p>
                   <ClaimRequest venue={venue} />
                 </div>
