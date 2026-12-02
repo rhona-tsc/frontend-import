@@ -34,7 +34,7 @@ const sourceText = (booking = {}) => {
 
 export const bookedScheduleServiceLabel = (booking = {}) => {
   const source = sourceText(booking);
-  if (/band\s*member\s*dj|pro\s*dj/i.test(source)) {
+  if (/band[\s_-]*member[\s_-]*dj|pro[\s_-]*dj/i.test(source)) {
     return "Band Member DJ Service";
   }
   if (/manned[_\s-]*playlist/i.test(source)) {
@@ -57,10 +57,13 @@ export const performanceSetPlan = (booking = {}, fallback = { sets: 3, length: 4
     length: Number(match[2]),
   }));
   const valid = matches.filter((option) => option.sets > 0 && option.length > 0);
-  if (!valid.length) return fallback;
+  const hasDJ = bookedScheduleServiceLabel(booking) === 'Band Member DJ Service';
+  if (!valid.length) return hasDJ ? { sets: 2, length: 60 } : fallback;
 
-  // Where the contract offers alternatives (normally 2x60 or 3x40), start
-  // with the more detailed running order. The client can still remove rows.
+  // Honour a specific contracted plan; choose the usual DJ/non-DJ option
+  // only where the contract offers alternatives.
+  const preferred = valid.find(option => option.sets === (hasDJ ? 2 : 3) && option.length === (hasDJ ? 60 : 40));
+  if (preferred) return preferred;
   return valid.sort((a, b) => b.sets - a.sets)[0];
 };
 
@@ -76,7 +79,10 @@ export const performanceSetLengths = (booking = {}) => {
   const groups = [...plan.matchAll(/(\d+)\s*[x×]\s*(\d+)/gi)]
     .map(match => ({sets:Number(match[1]),length:Number(match[2])}))
     .filter(group => group.sets > 0 && group.length > 0);
-  if (!groups.length) return [40,40,60];
+  if (!groups.length) {
+    const preferred = performanceSetPlan(booking);
+    return Array.from({length:preferred.sets},()=>preferred.length);
+  }
   if (/\bor\b|\//i.test(plan)) {
     const preferred = performanceSetPlan(booking);
     return Array.from({length:Math.min(20,preferred.sets)},()=>preferred.length);
@@ -142,18 +148,19 @@ export const buildDefaultScheduleRows = ({
     rows.push({
       activity: `${ordinalWord(index)} Set`,
       time: includeBandMeal && index === 1 ? startTime : "",
-      notes: `${lengths[index-1]} minutes`,
+      notes: `${lengths[index-1]}mins TBC`,
     });
     if (index < lengths.length) {
       rows.push({
         activity: serviceLabel || "Intermission",
         time: "",
-        notes: "",
+        notes: serviceLabel === 'Band Member DJ Service' ? '30mins TBC' : '',
       });
     }
   }
 
-  if (includeBandMeal) rows.push({activity:'Band finish',time:finishTime,notes:'Contracted finish time'});
+  if (serviceLabel === 'Band Member DJ Service') rows.push({activity:'Band Member DJ Service after live sets',time:'',notes:'Remaining DJ time TBC'});
+  if (includeBandMeal) rows.push({activity:'Band finish',time:finishTime,notes:''});
 
   return rows;
 };
