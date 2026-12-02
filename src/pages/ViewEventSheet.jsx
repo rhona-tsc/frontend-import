@@ -3798,9 +3798,10 @@ const ViewEventSheet = () => {
                   </label>
 
                   <p className="text-sm text-gray-600 mb-2">
-                    The band typically performs{" "}
-                    <strong>around 28–32 songs</strong> across a 2-hour evening
-                    set. Feel free to list as few or as many favourites as you
+                    {/\b3\s*[x×]\s*60\b/i.test(booking?.performancePlan || answers.contracted_performance_plan || "")
+                      ? <>Your booking includes <strong>three 60-minute live sets</strong>. The number of songs will depend on the final setlist. </>
+                      : <>The band typically performs <strong>around 28–32 songs</strong> across a 2-hour evening set. </>}
+                    Feel free to list as few or as many favourites as you
                     like from the{" "}
                     {repertoireProfileUrl ? (
                       <a
