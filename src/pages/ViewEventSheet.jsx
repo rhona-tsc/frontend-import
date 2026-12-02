@@ -1,4 +1,5 @@
 import { describeEventSheetLineup, formatEventSheetLineup } from "../utils/eventSheetLineup.js";
+import { agreedEventSheetDeadlineISO } from "../utils/eventSheetDeadline.js";
 import { resolveEventSheetPayments, usesIssuedBalanceInvoice } from "../utils/eventSheetPayments.js";
 import { cloudinaryImage } from "../utils/cloudinaryImage.js";
 import React, {
@@ -79,6 +80,8 @@ const formatOrdinalDate = (value) => {
 
 const getThursdayInWeekBefore = (bookingValue = {}) => {
   const booking = bookingValue || {};
+  const agreed = agreedEventSheetDeadlineISO(booking);
+  if (agreed) return formatOrdinalDate(new Date(`${agreed}T12:00:00Z`));
   const rawDate =
     booking.date ||
     booking.eventDate ||
