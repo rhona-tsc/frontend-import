@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cloudinaryImage } from '../utils/cloudinaryImage.js';
 
-function ConnectionCarousel({ title, titleLead, titleEmphasis, description, cards }) {
+function ConnectionCarousel({ title, titleLead, titleEmphasis, description, cards, imagePosition = 'center' }) {
   const track = useRef(null);
   const id = useId();
   const [position, setPosition] = useState({ previous: false, next: false });
@@ -35,7 +35,7 @@ function ConnectionCarousel({ title, titleLead, titleEmphasis, description, card
           <div role="listitem" key={card._id} className="w-[72%] sm:w-60 lg:w-64 shrink-0 snap-start">
             <Link to={card.href} className="group block h-full overflow-hidden rounded-xl border border-gray-200 bg-white hover:shadow-md transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
               <div className="aspect-[4/3] overflow-hidden bg-gray-100">
-                {card.image ? <img src={cloudinaryImage(card.image, 640)} alt={card.name} loading="lazy" className="w-full h-full object-cover transition-transform group-hover:scale-105" /> : <div aria-hidden="true" className="w-full h-full flex items-center justify-center text-4xl text-gray-400">♪</div>}
+                {card.image ? <img src={cloudinaryImage(card.image, 640)} alt={card.name} loading="lazy" style={{ objectPosition: imagePosition }} className="w-full h-full object-cover transition-transform group-hover:scale-105" /> : <div aria-hidden="true" className="w-full h-full flex items-center justify-center text-4xl text-gray-400">♪</div>}
               </div>
               <div className="p-4"><h3 className="font-semibold text-gray-900">{card.name}</h3>{card.role && <p className="text-sm text-gray-500 mt-1">{card.role}</p>}<span className="inline-block text-sm text-gray-600 mt-3">View profile →</span></div>
             </Link>
@@ -61,8 +61,8 @@ export default function RelatedMusicians({ currentActId, musicianName = "This mu
   if (!connections) return null;
   const musiciansWithPhotos = (connections.musicians || []).filter(card => typeof card.image === 'string' && card.image.trim());
   return <div className="w-full">
-    <ConnectionCarousel title={`Cover bands ${musicianName}’s in`} titleLead="Cover bands" titleEmphasis={`${musicianName}’s in`} description={`${musicianName} is a regular member of these Supreme Collective bands.`} cards={connections.regularBands} />
-    <ConnectionCarousel title={`Bands ${musicianName} deps for`} titleLead="Bands" titleEmphasis={`${musicianName} deps for`} description={`${musicianName} is a deputy performer for these Supreme Collective bands.`} cards={connections.deputyBands} />
+    <ConnectionCarousel title={`Cover bands ${musicianName}’s in`} titleLead="Cover bands" titleEmphasis={`${musicianName}’s in`} description={`${musicianName} is a regular member of these Supreme Collective bands.`} cards={connections.regularBands} imagePosition="top" />
+    <ConnectionCarousel title={`Bands ${musicianName} deps for`} titleLead="Bands" titleEmphasis={`${musicianName} deps for`} description={`${musicianName} is a deputy performer for these Supreme Collective bands.`} cards={connections.deputyBands} imagePosition="top" />
     <ConnectionCarousel title={`Musicians ${musicianName}’s performed with`} titleLead="Musicians" titleEmphasis={`${musicianName}’s performed with`} description="Meet the musicians they’ve shared the stage with at TSC events." cards={musiciansWithPhotos} />
   </div>;
 }
