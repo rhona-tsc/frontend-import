@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {eventSheetMusicService}from'./eventSheetMusicService.js';
+test('contractual DJ service is displayed despite a stale false flag',()=>{assert.match(eventSheetMusicService({bookingDetails:{djServicesBooked:false},performancePlan:'up to 3 hours of Pro DJ Service before, between and after sets'}),/^Pro DJ service/);});
+test('playlist-only bookings are not described as a booked DJ',()=>{assert.match(eventSheetMusicService({bookingDetails:{playlistService:'spotify_playlist'}}),/^Playlist music/);assert.match(eventSheetMusicService({playlistService:'manned_playlist'}),/^Manned playlist/);assert.equal(eventSheetMusicService({}), '');});

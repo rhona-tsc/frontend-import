@@ -1,3 +1,4 @@
+import { eventSheetMusicService } from '../utils/eventSheetMusicService.js';
 import { describeEventSheetLineup, formatEventSheetLineup } from "../utils/eventSheetLineup.js";
 import { agreedEventSheetDeadlineISO } from "../utils/eventSheetDeadline.js";
 import { resolveEventSheetPayments, usesIssuedBalanceInvoice } from "../utils/eventSheetPayments.js";
@@ -4270,6 +4271,7 @@ const ViewEventSheet = () => {
                       </div>
                     )}
 
+                    {eventSheetMusicService(booking) && <p className="mt-2 text-sm text-gray-700"><strong>Music service:</strong> {eventSheetMusicService(booking)}</p>}
                     {/* Afternoon sets */}
                     {Array.isArray(it.afternoonSets) &&
                       it.afternoonSets.length > 0 && (
