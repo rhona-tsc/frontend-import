@@ -51,6 +51,7 @@ import { getActPriceLabel } from "../utils/actPriceDisplay.js";
 import { GenreBandLinks } from './GenreWeddingBands.jsx';
 import ActLocalConnections from '../components/ActLocalConnections.jsx';
 import { readInitialHistory, reviewCountyLink } from '../utils/publicPerformanceHistory.js';
+import {driveVideoEmbed} from '../utils/driveVideoEmbed.js';
 export { buildActMeta } from "../utils/actSeo.js";
 
 const retryImport = async (load) => {
@@ -1395,8 +1396,12 @@ const Act = () => {
           return { url: v.url || "", title: v.title || "" };
         return { url: "", title: "" };
       })
-      .filter((v) => typeof v.url === "string" && v.url.trim().length);
+      .filter((v) => typeof v.url === "string" && v.url.trim().length && !driveVideoEmbed(v.url));
   }, [actData?.tscVideos]);
+  const driveVideos=React.useMemo(()=>{
+    const raw=actData?.tscVideos||[];
+    return (Array.isArray(raw)?raw:[raw]).map(v=>typeof v==='string'?{url:v,title:'Performance video'}:v).filter(v=>driveVideoEmbed(v?.url));
+  },[actData?.tscVideos]);
 
   // ✅ Ensure we always have a correct selected video for THIS act
   useEffect(() => {
@@ -1712,6 +1717,7 @@ const Act = () => {
             </div>
 
             </>}
+            {driveVideos.map(clip=><details key={clip.url} className="my-5 rounded-lg border p-4"><summary className="cursor-pointer font-semibold">{clip.title||'Performance video'}</summary><div className="mt-3 aspect-video"><iframe className="h-full w-full rounded" src={driveVideoEmbed(clip.url)} title={clip.title||'Performance video'} loading="lazy" allow="autoplay; fullscreen" allowFullScreen /></div><a className="mt-2 inline-block text-[#ff6667] underline" href={clip.url} target="_blank" rel="noopener noreferrer">Open video in a new tab</a></details>)}
             {/* Inclusions (mobile only) */}
             <div className="block sm:hidden" id="included">
               <div className="text-2xl mt-6" id="lineup-selector">
