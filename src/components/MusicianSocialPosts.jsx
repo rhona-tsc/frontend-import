@@ -6,9 +6,13 @@ import Title from "./Title";
 const MusicianSocialPosts = ({ posts }) => {
   const carouselRef = useRef(null);
   const [failedImages, setFailedImages] = useState(() => new Set());
-  const imagePosts = posts.filter((post) => post.imageUrl && !failedImages.has(post.imageUrl));
+  const [failedVideos, setFailedVideos] = useState(() => new Set());
+  const mediaPosts = posts.filter(post =>
+    (post.videoUrl && !failedVideos.has(post.videoUrl)) ||
+    (post.imageUrl && !failedImages.has(post.imageUrl)),
+  );
 
-  if (!imagePosts.length) return null;
+  if (!mediaPosts.length) return null;
 
   const scroll = (direction) => {
     const carousel = carouselRef.current;
@@ -28,7 +32,7 @@ const MusicianSocialPosts = ({ posts }) => {
         <div className="text-2xl">
           <Title text1="SOCIAL" text2="HIGHLIGHTS" />
         </div>
-        {imagePosts.length > 1 ? (
+        {mediaPosts.length > 1 ? (
           <div className="flex gap-2 pb-1">
             <button
               type="button"
@@ -54,19 +58,38 @@ const MusicianSocialPosts = ({ posts }) => {
         ref={carouselRef}
         className="mt-3 flex snap-x snap-mandatory gap-1 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {imagePosts.map((post) => (
+        {mediaPosts.map((post, index) => (
           <div
             key={post.key}
-            className="relative h-[220px] min-w-[180px] flex-none snap-start overflow-hidden bg-black sm:h-[260px] sm:min-w-[210px] lg:h-[280px] lg:min-w-[225px]"
+            className="relative h-[220px] w-[180px] flex-none snap-start overflow-hidden bg-black sm:h-[260px] sm:w-[210px] lg:h-[280px] lg:w-[225px]"
           >
-            <img
+            {post.videoUrl && !failedVideos.has(post.videoUrl) ? (
+              <video
+                src={post.videoUrl}
+                poster={post.imageUrl || undefined}
+                controls
+                playsInline
+                preload="none"
+                controlsList="nodownload noremoteplayback"
+                disablePictureInPicture
+                aria-label={`Play performance highlight ${index + 1}`}
+                className="h-full w-full object-contain"
+                onPlay={event => {
+                  carouselRef.current?.querySelectorAll('video').forEach(video => {
+                    if (video !== event.currentTarget) video.pause();
+                  });
+                }}
+                onError={() => setFailedVideos(previous => new Set([...previous, post.videoUrl]))}
+              />
+            ) : <img
               src={cloudinaryImage(post.imageUrl, 1200)}
               alt={`${post.platform} performance highlight`}
               className="h-full w-full object-cover"
               loading="lazy"
               onError={() => setFailedImages((previous) => new Set([...previous, post.imageUrl]))}
               referrerPolicy="no-referrer"
-            />
+            />}
+            {failedVideos.has(post.videoUrl) && <span className="absolute bottom-2 left-2 rounded bg-black/80 px-2 py-1 text-xs text-white">Video unavailable</span>}
           </div>
         ))}
       </div>
@@ -79,10 +102,8 @@ MusicianSocialPosts.propTypes = {
     PropTypes.shape({
       key: PropTypes.string.isRequired,
       platform: PropTypes.string.isRequired,
-      embedUrl: PropTypes.string,
       imageUrl: PropTypes.string,
-      linkUrl: PropTypes.string,
-      aspectClass: PropTypes.string,
+      videoUrl: PropTypes.string,
     }),
   ).isRequired,
 };
